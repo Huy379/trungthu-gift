@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mid-autumn gift</title>
+<style>
+  :root{
+    --bg:#071025;
+    --card:#071426;
+    --accent:#ff6fa0;
+    --moon:#fff1a8;
+    --glass: rgba(255,255,255,0.03);
+    --text:#e8f4ff;
+  }
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial; background: radial-gradient(1200px 600px at 10% 10%, rgba(255,200,120,0.03), transparent), var(--bg); color:var(--text); -webkit-font-smoothing:antialiased;}
+  .wrap{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:28px; box-sizing:border-box;}
+  .card{
+    width:min(980px,96vw); height:min(720px,92vh); border-radius:18px; overflow:hidden; position:relative;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    transform-style:preserve-3d; perspective:1200px;
+    border:1px solid rgba(255,255,255,0.04);
+  }
+
+  /* left visual area */
+  .visual{ position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+  .sky{ position:absolute; inset:0; z-index:1; }
+  .stars{ position:absolute; inset:0; }
+  .star{ position:absolute; width:4px; height:4px; border-radius:50%; background:linear-gradient(180deg,#fff,#ffe); box-shadow:0 0 8px rgba(255,255,200,0.9); opacity:.9; transform:translate3d(0,0,0); }
+  .cursor-glow{ position:fixed; width:220px; height:220px; border-radius:50%; pointer-events:none; mix-blend-mode:screen; filter:blur(30px); opacity:0.75; z-index:60; background:radial-gradient(circle, rgba(255,200,200,0.15), rgba(255,120,160,0.06) 35%, transparent 40%); }
+
+  .moonWrap{ position:absolute; left:8%; top:12%; transform-style:preserve-3d; z-index:6; }
+  .moon{ width:240px; height:240px; border-radius:50%; background: radial-gradient(circle at 28% 28%, #fff9d1 0%, var(--moon) 45%, #ffd07a 70%); box-shadow: 0 18px 80px rgba(255,180,60,0.06), inset -12px -8px 30px rgba(0,0,0,0.08); position:relative; transform:translateZ(40px); transition:transform .6s cubic-bezier(.2,.9,.2,1); }
+  .moon-halo{ position:absolute; inset:-40px; border-radius:50%; filter:blur(40px); background: radial-gradient(circle, rgba(255,220,120,0.12), transparent 35%); z-index:-1; }
+
+  .content{ position:relative; z-index:8; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:28px 28px 36px 320px; box-sizing:border-box; }
+  .titleRow{ display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .title{ font-size:22px; font-weight:700; letter-spacing:.3px; color:var(--text); }
+  .desc{ font-size:13px; color:rgba(220,235,255,0.85); }
+
+  .mainArea{ margin-top:8px; background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent); border-radius:14px; padding:22px; min-height:330px; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; box-shadow: inset 0 1px 0 rgba(255,255,255,0.02); }
+
+  .previewText{ font-size:18px; line-height:1.6; max-width:660px; text-align:center; color:var(--text); padding:12px; }
+
+  .controls{ display:flex; gap:12px; align-items:center; }
+  .heart{ width:86px; height:86px; border-radius:18px; display:grid; place-items:center; cursor:pointer; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.04); box-shadow: 0 8px 30px rgba(0,0,0,0.32); font-size:40px; }
+
+  .reveal{ position:absolute; inset:0; display:grid; place-items:center; background: linear-gradient(180deg, rgba(6,8,14,0.65), rgba(8,10,18,0.5)); backdrop-filter: blur(6px); opacity:0; pointer-events:none; transition:opacity .45s ease; z-index:80; }
+  .reveal.show{ opacity:1; pointer-events:auto; }
+  .note{ width:min(720px,92%); border-radius:12px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:20px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); text-align:center; color:var(--text); position:relative; transform:translateY(10px); }
+
+  .note h2{ margin:4px 0 6px 0; font-size:24px; color:var(--accent); }
+  .note p{ margin:8px 0 0 0; font-size:16px; line-height:1.6; color:rgba(240,246,255,0.96); min-height:64px; }
+
+  .signatureSVG{ width:220px; height:54px; margin:12px auto 0; display:block; }
+
+  .gameWrap{ display:flex; gap:18px; justify-content:center; align-items:center; margin-top:14px; }
+  .mooncake{ width:96px; height:96px; border-radius:14px; background:linear-gradient(180deg,#ffd79a,#ffb57f); box-shadow:0 8px 20px rgba(0,0,0,0.35); display:grid; place-items:center; cursor:pointer; user-select:none; transition:transform .18s ease, opacity .28s ease, transform .28s ease; }
+  .mooncake:active{ transform:translateY(6px) scale(.98); }
+  .mooncake.opened{
+  opacity:0.65;                   /* nhẹ nhàng mờ đi để biết đã mở */
+  transform: scale(0.94) translateY(-4px);
+  /* pointer-events: none;  <-- bỏ dòng này để cho phép bấm lại */
+  transition: transform .28s ease, opacity .28s ease;
+}; 
+
+  #fireCanvas{ position:absolute; inset:0; z-index:90; pointer-events:none; }
+
+  #confettiCanvas{ position:fixed; inset:0; z-index:99; pointer-events:none; }
+
+  @media (max-width:920px){
+    .content{ padding-left:24px; padding-right:24px; padding-top:180px; }
+    .moonWrap{ left:6%; top:6%; transform:scale(.85); }
+    .mainArea{ min-height:260px; }
+  }
+
+  /* lantern-release (kept for spawnLanterns) */
+  .lantern-release { position:fixed; bottom:-120px; width:36px; height:46px; border-radius:6px; background: linear-gradient(180deg,#ffd8a8,#ffb07f); box-shadow: 0 8px 16px rgba(0,0,0,0.2); transform-origin:center; z-index:9800; display:flex; align-items:center; justify-content:center; font-size:14px; color:#6b2b00; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="card">
+      <div class="visual" aria-hidden="true">
+        <div class="sky">
+          <div id="stars" class="stars"></div>
+          <div class="moonWrap" id="moonWrap">
+            <div class="moon" id="moon"><div class="moon-halo"></div></div>
+          </div>
+        </div>
+        <canvas id="fireCanvas"></canvas>
+        <div class="cursor-glow" id="cursorGlow" style="transform:translate(-9999px,-9999px)"></div>
+      </div>
+
+      <div class="content" id="content">
+        <div class="titleRow">
+          <div>
+            <div class="title">Một bất ngờ nho nhỏ dành cho cậu</div>
+            <div class="desc"></div>
+          </div>
+          <div class="controls">
+            <div class="heart" id="heart" role="button" tabindex="0" aria-pressed="false" aria-label="Mở lời nhắn (bánh Trung Thu)">
+              🥮
+            </div>
+          </div>
+        </div>
+
+        <div class="mainArea" id="mainArea" aria-live="polite">
+          <div class="previewText" id="previewText">Nhấp vào một bánh để xem lời chúc ✨</div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="font-size:13px; color:rgba(180,210,255,0.85)"></div>
+          <div style="color:rgba(180,210,255,0.9); font-size:13px"></div>
+        </div>
+      </div>
+
+      <div class="reveal" id="reveal" role="dialog" aria-modal="true" aria-labelledby="noteTitle">
+        <div class="note" id="note">
+          <h2 id="noteTitle">Trung Thu Vui Vẻ!</h2>
+          <p id="fullMessage" data-message="Chúc bạn một Trung Thu thật ấm áp, nhiều nụ cười và bánh nướng ngon. Mình thích nụ cười của bạn — mong một ngày gần nhất chúng ta cùng ngắm trăng."> </p>
+
+          <svg class="signatureSVG" viewBox="0 0 500 110" id="signatureSvg" aria-hidden="true">
+            <defs><linearGradient id="sg" x1="0" x2="1"><stop offset="0" stop-color="#ff6fa0"/><stop offset="1" stop-color="#ffb07a"/></linearGradient></defs>
+            <path id="sigPath" d="M10 60 C80 10, 180 100, 260 60 C320 30, 420 90, 490 50" stroke="url(#sg)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.95" />
+          </svg>
+
+          <div id="sigText" style="margin-top:8px; opacity:0; transition:opacity .5s ease; font-weight:700">— <span id="signatureName">Huy</span></div>
+
+          <div class="gameWrap" id="gameWrap" aria-hidden="false">
+            <!-- <-- EDIT MESSAGES HERE: thay nội dung trong data-message cho từng bánh --> 
+            <div class="mooncake" data-id="1" data-message="Chúc cậu luôn rạng rỡ và vẹn tròn như trăng sáng!">🥮</div>
+            <div class="mooncake" data-id="2" data-message="Mong cho tất cả mọi điều tốt đẹp sẽ luôn đến với cậu ❤️">🥮</div>
+            <div class="mooncake" data-id="3" data-message="Nếu có thể, tớ muốn cùng cậu ngắm trăng và ăn bánh.">🥮</div>
+            <!-- --> 
+          </div>
+
+          <div style="margin-top:14px; display:flex; gap:8px; justify-content:center;">
+            <button id="btnClose" style="padding:8px 12px;border-radius:8px;border:none;cursor:pointer;background:linear-gradient(90deg,#9fbefc,#7fd6ff);font-weight:700">Thoát</button>
+          </div>
+        </div>
+      </div>
+
+      <canvas id="confettiCanvas"></canvas>
+    </div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<script>
+/* -------------------- Utility -------------------- */
+const q = sel => document.querySelector(sel);
+const qa = sel => Array.from(document.querySelectorAll(sel));
+
+/* -------------------- Stars parallax + cursor glow -------------------- */
+(function makeStars(){
+  const container = q('#stars');
+  const count = 26;
+  for(let i=0;i<count;i++){
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random()*3 + 1;
+    s.style.width = s.style.height = size + 'px';
+    s.style.left = (Math.random()*100) + '%';
+    s.style.top = (Math.random()*55) + '%';
+    s.style.opacity = 0.6 + Math.random()*0.6;
+    s.style.transform = `translateZ(${Math.random()*60 - 30}px)`;
+    s.style.animationDuration = (2+Math.random()*4) + 's';
+    container.appendChild(s);
+  }
+  const cursor = q('#cursorGlow');
+  document.addEventListener('mousemove', (e)=>{
+    cursor.style.transform = `translate(${e.clientX - 110}px, ${e.clientY - 110}px)`;
+  });
+})();
+
+/* -------------------- Moon gentle pulse -------------------- */
+(function moonPulse(){
+  const moon = q('#moon');
+  let t=0;
+  function step(){
+    t += 0.02;
+    const s = 1 + Math.sin(t)/120;
+    moon.style.transform = `scale(${s}) translateZ(40px)`;
+    requestAnimationFrame(step);
+  }
+  step();
+})();
+
+/* -------------------- 3D tilt card -------------------- */
+(function cardTilt(){
+  const card = q('#card');
+  card.addEventListener('mousemove', (e)=>{
+    const r = card.getBoundingClientRect();
+    const cx = r.left + r.width/2;
+    const cy = r.top + r.height/2;
+    const dx = (e.clientX - cx) / r.width;
+    const dy = (e.clientY - cy) / r.height;
+    const rx = dy * -6;
+    const ry = dx * 10;
+    card.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+  });
+  card.addEventListener('mouseleave', ()=> card.style.transform = '');
+})();
+
+/* -------------------- Confetti (canvas) -------------------- */
+(function confetti(){
+  const c = q('#confettiCanvas');
+  const ctx = c.getContext('2d');
+  let W = c.width = innerWidth;
+  let H = c.height = innerHeight;
+  window.addEventListener('resize', ()=> { W = c.width = innerWidth; H = c.height = innerHeight; });
+
+  function rand(a,b){ return Math.random()*(b-a)+a; }
+  class P{ constructor(){ this.reset(); }
+    reset(){ this.x = rand(0,W); this.y = rand(-H,0); this.vx = rand(-1.5,1.5); this.vy = rand(1,6); this.size = rand(6,14); this.color = ['#ff6fa0','#ffd28a','#fff7c9','#9fd6ff'][Math.floor(Math.random()*4)]; this.tilt = rand(-0.3,0.3); }
+    update(){ this.x += this.vx; this.y += this.vy; this.vx *= 0.999; this.vy += 0.02; this.tilt += 0.03; if(this.y>H+20) this.reset(); }
+    draw(){ ctx.save(); ctx.translate(this.x,this.y); ctx.rotate(this.tilt); ctx.fillStyle=this.color; ctx.fillRect(-this.size/2, -this.size/2, this.size, this.size*0.6); ctx.restore(); }
+  }
+  let parts = [];
+  function burst(n=90){ parts = []; for(let i=0;i<n;i++) parts.push(new P()); setTimeout(()=> parts = [],5000); }
+  function loop(){ ctx.clearRect(0,0,W,H); parts.forEach(p=>{ p.update(); p.draw(); }); requestAnimationFrame(loop); }
+  loop();
+  window._confettiBurst = burst;
+})();
+
+/* -------------------- Fireworks (canvas) -------------------- */
+(function fireworks(){
+  const c = document.createElement('canvas'); c.id='fireCanvas';
+  document.body.appendChild(c);
+  const ctx = c.getContext('2d');
+  let W = c.width = innerWidth; let H = c.height = innerHeight;
+  window.addEventListener('resize', ()=> { W = c.width = innerWidth; H = c.height = innerHeight; });
+
+  function rand(a,b){ return Math.random()*(b-a)+a; }
+  class Fire{
+    constructor(x,y,color){
+      this.x=x; this.y=y; this.vx=rand(-2,2); this.vy=rand(-8,-4); this.life=0; this.color=color; this.exploded=false;
+    }
+    update(arr){
+      if(!this.exploded){
+        this.x += this.vx; this.y += this.vy; this.vy += 0.12;
+        if(this.vy >= 0){ this.exploded = true; this.explode(arr); }
+      }
+    }
+    explode(arr){
+      const count = 18 + Math.floor(Math.random()*30);
+      for(let i=0;i<count;i++){
+        arr.push(new Spark(this.x,this.y, this.color));
+      }
+    }
+  }
+  class Spark{
+    constructor(x,y,color){ this.x=x; this.y=y; const ang = Math.random()*Math.PI*2; const sp = Math.random()*4+1; this.vx=Math.cos(ang)*sp; this.vy=Math.sin(ang)*sp; this.life=0; this.ttl=40+Math.random()*40; this.color=color; }
+    update(){ this.x+=this.vx; this.y+=this.vy; this.vy += 0.04; this.life++; }
+    draw(){ const alpha = 1 - (this.life/this.ttl); ctx.fillStyle = `rgba(${this.color.r},${this.color.g},${this.color.b},${alpha})`; ctx.beginPath(); ctx.arc(this.x,this.y, Math.max(1, 3*(1-alpha)), 0, Math.PI*2); ctx.fill(); }
+  }
+
+  const fireworks = [];
+  const sparks = [];
+  function launch(x,y){
+    const color = { r: rand(120,255)|0, g: rand(80,220)|0, b: rand(60,200)|0 };
+    fireworks.push(new Fire(x, H, color));
+  }
+
+  function loop(){
+    ctx.clearRect(0,0,W,H);
+    for(let i=fireworks.length-1;i>=0;i--){
+      fireworks[i].update(sparks);
+      if(fireworks[i].exploded) fireworks.splice(i,1);
+    }
+    for(let i=sparks.length-1;i>=0;i--){
+      sparks[i].update();
+      sparks[i].draw();
+      if(sparks[i].life > sparks[i].ttl) sparks.splice(i,1);
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+  window._launchFireworks = launch;
+})();
+
+/* -------------------- Signature stroke animation -------------------- */
+function animateSignature(){
+  const path = document.getElementById('sigPath');
+  const len = path.getTotalLength();
+  path.style.strokeDasharray = len;
+  path.style.strokeDashoffset = len;
+  path.style.transition = 'stroke-dashoffset 1.6s cubic-bezier(.2,.9,.2,1)';
+  requestAnimationFrame(()=> path.style.strokeDashoffset = '0');
+  setTimeout(()=> q('#sigText').style.opacity = 1, 1700);
+}
+
+/* -------------------- Mooncake click: show each cake's message -------------------- */
+(function moonGame(){
+  const cakes = qa('.mooncake');
+  cakes.forEach(c=>{
+    c.addEventListener('click', ()=>{
+      // mark as opened visually
+      if(!c.classList.contains('opened')) c.classList.add('opened');
+
+      // get message from data-message (editable in HTML)
+      const msg = c.getAttribute('data-message') || 'Chúc bạn Trung Thu vui vẻ!';
+      // open reveal if not open
+      const reveal = q('#reveal');
+      if(!reveal.classList.contains('show')) reveal.classList.add('show');
+
+      // set preview text and type into fullMessage
+      q('#previewText').textContent = 'Tớ vẫn ở đây nhé dù cậu không thấy tớ heheheheheheh';
+      const full = q('#fullMessage');
+      full.textContent = '';
+      typeWrite(full, msg, 20);
+
+      // animate signature and celebratory effects
+      animateSignature();
+      // small fireworks at random positions
+      for(let i=0;i<3;i++){
+        if(window._launchFireworks) window._launchFireworks(200 + Math.random()*(innerWidth-400), 100 + Math.random()*120);
+      }
+      // confetti burst
+      if(window._confettiBurst) window._confettiBurst(90);
+
+      // optional: store clicked state in dataset (if you want to show which are opened)
+      c.dataset.opened = '1';
+    });
+  });
+})();
+
+/* -------------------- typing helper -------------------- */
+function typeWrite(el, text, speed=30, cb){
+  el.textContent = '';
+  let i=0;
+  (function next(){
+    if(i<text.length){ el.textContent += text[i++]; setTimeout(next, speed + Math.random()*16); }
+    else if(cb) cb();
+  })();
+}
+
+/* -------------------- Heart click opens reveal (keeps current behavior) -------------------- */
+const heart = q('#heart');
+const reveal = q('#reveal');
+const preview = q('#previewText');
+
+function openSequence(){
+  reveal.classList.add('show');
+  q('#gameWrap').style.display = 'flex';
+  preview.textContent = 'Tớ vẫn ở đây nhé dù cậu không thấy tớ heheheheheh';
+  // subtle lanterns
+  spawnLanterns(4);
+}
+function closeReveal(){
+  reveal.classList.remove('show');
+  const path = q('#sigPath');
+  path.style.transition = '';
+  path.style.strokeDashoffset = path.getTotalLength();
+  q('#sigText').style.opacity = 0;
+}
+
+heart.addEventListener('click', openSequence);
+document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeReveal(); });
+
+/* -------------------- small chime (kept) -------------------- */
+function playChime(){
+  try{
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = ctx.currentTime;
+    const freqs = [660,880,1100];
+    freqs.forEach((f,i)=>{
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type='sine'; o.frequency.value = f;
+      g.gain.value = 0.0001;
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now + i*0.07);
+      g.gain.linearRampToValueAtTime(0.12, now + i*0.07 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + i*0.07 + 0.6);
+      o.stop(now + i*0.07 + 0.62);
+    });
+  }catch(e){}
+}
+
+/* -------------------- Lantern release (emoji ones) -------------------- */
+function spawnLanterns(n=6){
+  for(let i=0;i<n;i++){
+    const el = document.createElement('div');
+    el.className = 'lantern-release';
+    el.style.left = (6 + Math.random()*88) + '%';
+    el.style.bottom = '-130px';
+    el.style.opacity = 0.97;
+    el.style.zIndex = 70;
+    el.textContent = '🏮';
+    document.body.appendChild(el);
+    const dur = 6000 + Math.random()*6000;
+    el.animate([{ transform:'translateY(0) scale(.85)', opacity:0 }, { transform:`translateY(-${innerHeight + 120}px) scale(1)`, opacity:1 }], { duration:dur, easing:'cubic-bezier(.2,.8,.2,1)'});
+    setTimeout(()=> { el.style.transition='opacity .6s'; el.style.opacity=0; setTimeout(()=> el.remove(),800); }, dur-600);
+  }
+}
+
+/* -------------------- fireworks click launcher (keep) -------------------- */
+window.addEventListener('click', (e)=>{
+  if(reveal.classList.contains('show') && Math.random()>0.7){
+    if(window._launchFireworks) window._launchFireworks(e.clientX, e.clientY);
+  }
+});
+
+/* -------------------- Close button listener -------------------- */
+const btnClose = q('#btnClose');
+if(btnClose){
+  btnClose.addEventListener('click', ()=> closeReveal());
+}
+
+/* -------------------- typing of preview area (initial) -------------------- */
+(function initialPreview(){
+  const el = q('#previewText');
+  const text = 'Nhấp vào bánh trung thu đi cậu ✨';
+  typeWrite(el, text, 18);
+})();
+
+/* -------------------- Signature name editable (click small area) -------------------- */
+q('#signatureName').addEventListener('click', ()=>{
+  const cur = localStorage.getItem('signature_name') || 'Huy';
+  const v = prompt('Chữ ký sẽ hiển thị tên gì?', cur);
+  if(v !== null){ localStorage.setItem('signature_name', v); q('#signatureName').textContent = v; }
+});
+(function loadSigName(){ const n = localStorage.getItem('signature_name'); if(n) q('#signatureName').textContent = n; })();
+
+/* -------------------- Accessibility: keyboard open heart via Enter/Space -------------------- */
+heart.addEventListener('keydown',(e)=>{ if(e.key==='Enter' || e.key===' ') { e.preventDefault(); openSequence(); } });
+
+/* -------------------- expose function to manually unlock (for debugging) -------------------- */
+window._unlockNote = function(){ q('#fullMessage').textContent = q('#fullMessage').getAttribute('data-message'); animateSignature(); if(window._confettiBurst) window._confettiBurst(140); for(let i=0;i<4;i++) window._launchFireworks(200 + Math.random()*(innerWidth-400), 100 + Math.random()*160); };
+
+</script>
+</body>
+</html>
